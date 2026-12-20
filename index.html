@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MED-SAFE | Scan • Check • Stay Safe</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+:root{--green:#16834a;--navy:#142b3b;--bg:#f4f7f6;--muted:#64748b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px system-ui,Arial;color:#182b36}
+header{background:white;border-bottom:1px solid #e2e8e5;padding:15px 5%;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--green);font-size:22px}.logo{background:#e5f5ec;border-radius:13px;padding:10px}
+button,select,input{font:inherit}button{border:0;border-radius:10px;padding:11px 15px;background:var(--green);color:white;font-weight:700;cursor:pointer}button.secondary{background:#e7efeb;color:#183b2b}button.danger{background:#b42318}
+main{max-width:1100px;margin:25px auto;padding:0 16px}.hero{background:linear-gradient(120deg,#123b30,#16834a);color:white;padding:26px;border-radius:20px;margin-bottom:20px}.hero h1{margin:0 0 6px;font-size:28px}.hero p{margin:0;color:#e1f5e9}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tabs button{background:#e5ece8;color:#244336}.tabs button.active{background:var(--green);color:white}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:13px}.stat,.panel{background:white;border:1px solid #e3eae6;border-radius:16px;padding:17px}.stat strong{display:block;font-size:28px;color:var(--navy)}.stat span{color:var(--muted)}
+.panel{margin-top:15px}.panel h2{margin:0 0 14px;color:var(--navy);font-size:20px}
+form .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+label{display:block;font-weight:650;font-size:13px;color:#40534b;margin-bottom:5px}
+input,select{width:100%;padding:11px;border:1px solid #cbd8d1;border-radius:9px;background:white}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:11px;border-bottom:1px solid #e8eeea;font-size:14px}th{color:#52645b;background:#f7faf8}
+.tablewrap{overflow:auto}.pill{display:inline-block;padding:5px 9px;border-radius:99px;font-weight:800;font-size:12px}.green{background:#e1f5e8;color:#14723c}.yellow{background:#fff1cc;color:#936000}.red{background:#fee4e2;color:#b42318}.unknown{background:#e8edf2;color:#475569}
+#qrbox{margin-top:12px;display:inline-block;background:white;padding:12px;border:1px solid #ddd;min-height:20px}
+.alert{padding:14px;border-radius:12px;margin:10px 0;font-weight:700}.alert.green{background:#e1f5e8;color:#14723c}.alert.yellow{background:#fff1cc;color:#936000}.alert.red{background:#fee4e2;color:#b42318}.alert.unknown{background:#e8edf2;color:#475569}
+.hidden{display:none!important}.muted{color:var(--muted);font-size:13px}.medicine-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px}.detail{background:#f7faf8;padding:10px;border-radius:9px}.detail small{display:block;color:var(--muted)}#reader{max-width:450px;margin-top:12px}
+footer{text-align:center;color:#708078;padding:25px;font-size:12px}
+@media(max-width:600px){header{padding:12px 4%}.brand{font-size:19px}.hero h1{font-size:23px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><span class="logo">✚</span> MED-SAFE</div>
+ <div style="display:flex;gap:8px;align-items:center">
+  <select id="lang" aria-label="Language"><option value="en">English</option><option value="hi">हिन्दी</option></select>
+  <span class="muted">Scan • Check • Stay Safe</span>
+ </div>
+</header>
+<main>
+ <section class="hero"><h1 id="heroTitle">Smart Medicine Expiry Alert</h1><p id="heroSub">Add a medicine batch, generate its QR code and check its date-based expiry status.</p></section>
+ <section class="grid" id="stats">
+  <div class="stat"><strong id="total">0</strong><span id="sTotal">Total batches</span></div>
+  <div class="stat"><strong id="safe">0</strong><span id="sSafe">Date-valid</span></div>
+  <div class="stat"><strong id="near">0</strong><span id="sNear">Near expiry</span></div>
+  <div class="stat"><strong id="expired">0</strong><span id="sExpired">Expired</span></div>
+ </section>
+ <nav class="tabs">
+  <button class="active" data-tab="add" id="tabAdd">Add Medicine</button>
+  <button data-tab="records" id="tabRecords">Medicine Records</button>
+  <button data-tab="scan" id="tabScan">Scan QR</button>
+ </nav>
+
+ <section id="add" class="panel">
+  <h2 id="formTitle">Add medicine batch</h2>
+  <form id="medicineForm">
+   <div class="fields">
+    <div><label id="lName">Medicine name *</label><input id="name" required placeholder="e.g. PCM"></div>
+    <div><label id="lGeneric">Generic name</label><input id="generic" placeholder="e.g. Paracetamol"></div>
+    <div><label id="lBrand">Brand name</label><input id="brand"></div>
+    <div><label id="lMfr">Manufacturer</label><input id="manufacturer"></div>
+    <div><label id="lBatch">Batch number *</label><input id="batch" required placeholder="e.g. PCM2489B"></div>
+    <div><label id="lMfg">Manufacturing date</label><input id="mfg" type="month"></div>
+    <div><label id="lExp">Expiry date * (month/year or exact date)</label><input id="expiry" required placeholder="MM/YYYY or DD/MM/YYYY"></div>
+    <div><label id="lMrp">MRP (₹)</label><input id="mrp" type="number" min="0" step="0.01" placeholder="15.00"></div>
+    <div><label id="lPack">Pack size</label><input id="pack" placeholder="15 tablets"></div>
+    <div><label id="lStrength">Strength</label><input id="strength" placeholder="500 mg"></div>
+    <div><label id="lForm">Dosage form</label><input id="dosage" placeholder="Tablet"></div>
+    <div><label id="lStorage">Storage instructions</label><input id="storage" placeholder="Store in a cool, dry place"></div>
+    <div><label id="lNotes">Additional notes</label><input id="notes"></div>
+   </div>
+   <div class="actions"><button type="submit" id="saveBtn">Save & Generate QR</button><button type="reset" class="secondary" id="clearBtn">Clear form</button></div>
+  </form>
+  <div id="qrResult" class="hidden panel">
+   <h2 id="qrHeading">Medicine QR code</h2><div id="qrbox"></div>
+   <p class="muted" id="qrUrl"></p>
+   <div class="actions"><button id="downloadQr">Download QR PNG</button><button class="secondary" onclick="window.print()">Print page</button></div>
+  </div>
+ </section>
+
+ <section id="records" class="panel hidden">
+  <h2 id="recordsTitle">Medicine records</h2>
+  <input id="search" placeholder="Search medicine or batch number..." style="max-width:420px;margin-bottom:12px">
+  <div class="tablewrap"><table><thead><tr><th>Medicine</th><th>Batch</th><th>Expiry</th><th>Status</th><th>Actions</th></tr></thead><tbody id="tbody"></tbody></table></div>
+  <p class="muted" id="localNote">Demo storage: records are saved only in this browser on this device.</p>
+ </section>
+
+ <section id="scan" class="panel hidden">
+  <h2 id="scanTitle">Scan a MED-SAFE QR code</h2>
+  <p class="muted" id="scanHelp">Allow camera access, or enter a medicine record ID / paste its MED-SAFE URL.</p>
+  <div class="fields"><div><label id="lManual">Medicine record ID or URL</label><input id="manualId" placeholder="Paste QR URL or record ID"></div></div>
+  <div class="actions"><button id="openManual">Open record</button><button class="secondary" id="startScan">Start camera scanner</button><button class="secondary" id="stopScan">Stop scanner</button></div>
+  <div id="reader"></div>
+  <div id="scanResult"></div>
+ </section>
+ <section class="panel">
+  <h2 id="disclaimerTitle">Important safety information</h2>
+  <p class="muted" id="disclaimer">MED-SAFE provides date-based expiry information only. A green status does not confirm medicine quality, authenticity, correct storage or suitability for use. Follow the packaging and consult a registered pharmacist. Never use expired medicine.</p>
+ </section>
+</main>
+<footer>MED-SAFE • Scan • Check • Stay Safe</footer>
+<script>
+const $=id=>document.getElementById(id);
+let records=JSON.parse(localStorage.getItem('medsafe_records')||'[]');
+let currentQrData='';
+const translations={
+en:{heroTitle:'Smart Medicine Expiry Alert',heroSub:'Add a medicine batch, generate its QR code and check its date-based expiry status.',tabAdd:'Add Medicine',tabRecords:'Medicine Records',tabScan:'Scan QR',formTitle:'Add medicine batch',save:'Save & Generate QR',clear:'Clear form',records:'Medicine records',scan:'Scan a MED-SAFE QR code',scanHelp:'Allow camera access, or enter a medicine record ID / paste its MED-SAFE URL.',open:'Open record',start:'Start camera scanner',stop:'Stop scanner',total:'Total batches',safe:'Date-valid',near:'Near expiry',expired:'Expired',local:'Demo storage: records are saved only in this browser on this device.',disclaimerTitle:'Important safety information',disclaimer:'MED-SAFE provides date-based expiry information only. A green status does not confirm medicine quality, authenticity, correct storage or suitability for use. Follow the packaging and consult a registered pharmacist. Never use expired medicine.',unknown:'Expiry status unknown',noRecord:'No matching medicine record found.',invalid:'Invalid expiry date. Use MM/YYYY or DD/MM/YYYY.',saved:'Medicine saved and QR generated.',expiredMsg:'EXPIRED — Do not use this medicine.',todayMsg:'EXPIRY TODAY — Do not use this medicine after today.',nearMsg:'NEAR EXPIRY — This medicine is approaching its expiry date.',safeMsg:'DATE-VALID — Expiry date has not been reached.',days:'days remaining',expiry:'Expiry date',manufacturer:'Manufacturer',batch:'Batch number',mfg:'Manufacturing date',mrp:'MRP',pack:'Pack size',strength:'Strength',dosage:'Dosage form',storage:'Storage',generic:'Generic name',brand:'Brand name',notes:'Additional notes',view:'View',delete:'Delete',confirm:'Delete this record?',search:'Search medicine or batch number...'},
+hi:{heroTitle:'स्मार्ट दवा एक्सपायरी अलर्ट',heroSub:'दवा का बैच जोड़ें, QR बनाएं और expiry status जांचें।',tabAdd:'दवा जोड़ें',tabRecords:'दवा रिकॉर्ड',tabScan:'QR स्कैन',formTitle:'दवा का बैच जोड़ें',save:'सेव करें और QR बनाएं',clear:'फॉर्म साफ करें',records:'दवा रिकॉर्ड',scan:'MED-SAFE QR स्कैन करें',scanHelp:'कैमरा अनुमति दें या Medicine ID / QR URL डालें।',open:'रिकॉर्ड खोलें',start:'कैमरा स्कैनर शुरू करें',stop:'स्कैनर बंद करें',total:'कुल बैच',safe:'तारीख के अनुसार वैध',near:'एक्सपायरी नजदीक',expired:'एक्सपायर',local:'डेमो डेटा केवल इसी डिवाइस के इस ब्राउज़र में सेव होता है।',disclaimerTitle:'महत्वपूर्ण सुरक्षा जानकारी',disclaimer:'MED-SAFE केवल expiry date के आधार पर जानकारी देता है। Green status दवा की गुणवत्ता, असलियत, सही storage या उपयोग की उपयुक्तता प्रमाणित नहीं करता। पैक पर दिए निर्देश मानें और registered pharmacist से सलाह लें। एक्सपायर दवा का उपयोग न करें।',unknown:'एक्सपायरी स्थिति अज्ञात',noRecord:'दवा का रिकॉर्ड नहीं मिला।',invalid:'गलत expiry date। MM/YYYY या DD/MM/YYYY लिखें।',saved:'दवा सेव हुई और QR बन गया।',expiredMsg:'एक्सपायर — इस दवा का उपयोग न करें।',todayMsg:'आज एक्सपायरी है — आज के बाद उपयोग न करें।',nearMsg:'एक्सपायरी नजदीक — सावधानी रखें।',safeMsg:'तारीख के अनुसार वैध — expiry date अभी नहीं आई है।',days:'दिन बाकी',expiry:'एक्सपायरी तारीख',manufacturer:'निर्माता',batch:'बैच नंबर',mfg:'निर्माण तारीख',mrp:'अधिकतम खुदरा मूल्य',pack:'पैक आकार',strength:'ताकत',dosage:'दवा का रूप',storage:'भंडारण',generic:'जेनेरिक नाम',brand:'ब्रांड नाम',notes:'अतिरिक्त जानकारी',view:'देखें',delete:'हटाएं',confirm:'क्या यह रिकॉर्ड हटाना है?',search:'दवा या बैच नंबर खोजें...'}
+};
+let lang='en';function t(k){return translations[lang][k]||k}
+function setLang(v){lang=v;document.documentElement.lang=v;const map={heroTitle:'heroTitle',heroSub:'heroSub',tabAdd:'tabAdd',tabRecords:'tabRecords',tabScan:'tabScan',formTitle:'formTitle',save:'saveBtn',clear:'clearBtn',records:'recordsTitle',scan:'scanTitle',scanHelp:'scanHelp',open:'openManual',start:'startScan',stop:'stopScan',total:'sTotal',safe:'sSafe',near:'sNear',expired:'sExpired',local:'localNote',disclaimerTitle:'disclaimerTitle',disclaimer:'disclaimer'};for(const [k,id] of Object.entries(map))$(id).textContent=t(k);$('search').placeholder=t('search');$('lang').value=v;render();}
+$('lang').addEventListener('change',e=>setLang(e.target.value));
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));['add','records','scan'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));if(b.dataset.tab==='records')render();});
+function parseExpiry(s){s=(s||'').trim();let m;if((m=s.match(/^(\d{1,2})\/(\d{4})$/))){let mo=+m[1],y=+m[2];if(mo<1||mo>12)return null;return new Date(y,mo,0,23,59,59,999)}if((m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))){let d=+m[1],mo=+m[2],y=+m[3],dt=new Date(y,mo-1,d,23,59,59,999);if(dt.getFullYear()!==y||dt.getMonth()!==mo-1||dt.getDate()!==d)return null;return dt}return null}
+function status(r){let end=parseExpiry(r.expiry);if(!end)return {key:'unknown',days:null,msg:t('unknown')};let now=new Date();let today=new Date(now.getFullYear(),now.getMonth(),now.getDate());let last=new Date(end.getFullYear(),end.getMonth(),end.getDate());let days=Math.round((last-today)/86400000);if(days<0)return {key:'red',days,msg:t('expiredMsg')};if(days===0)return {key:'red',days,msg:t('todayMsg')};if(days<=30)return {key:'yellow',days,msg:t('nearMsg')};return {key:'green',days,msg:t('safeMsg')}}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function save(){localStorage.setItem('medsafe_records',JSON.stringify(records))}
+function render(){let counts={green:0,yellow:0,red:0,unknown:0};records.forEach(r=>counts[status(r).key]++);$('total').textContent=records.length;$('safe').textContent=counts.green;$('near').textContent=counts.yellow;$('expired').textContent=counts.red;
+let q=($('search').value||'').toLowerCase();$('tbody').innerHTML=records.filter(r=>(r.name+' '+r.batch).toLowerCase().includes(q)).map(r=>{let s=status(r);return `<tr><td>${esc(r.name)}</td><td>${esc(r.batch)}</td><td>${esc(r.expiry)}</td><td><span class="pill ${s.key}">${s.key.toUpperCase()}</span></td><td><button class="secondary" onclick="viewRecord('${r.id}')">${t('view')}</button> <button class="danger" onclick="deleteRecord('${r.id}')">${t('delete')}</button></td></tr>`}).join('');}
+$('search').addEventListener('input',render);
+$('medicineForm').addEventListener('submit',e=>{e.preventDefault();let data={id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),name:$('name').value.trim(),generic:$('generic').value,brand:$('brand').value,manufacturer:$('manufacturer').value,batch:$('batch').value.trim(),mfg:$('mfg').value,expiry:$('expiry').value.trim(),mrp:$('mrp').value,pack:$('pack').value,strength:$('strength').value,dosage:$('dosage').value,storage:$('storage').value,notes:$('notes').value,createdAt:new Date().toISOString()};if(!parseExpiry(data.expiry)){alert(t('invalid'));return}if(records.some(r=>r.batch.toLowerCase()===data.batch.toLowerCase())){if(!confirm('Batch number already exists. Save another record anyway?'))return}records.push(data);save();render();makeQr(data);$('qrResult').classList.remove('hidden');alert(t('saved'));});
+function makeQr(r){$('qrbox').innerHTML='';currentQrData=location.href.split('#')[0]+'#medicine='+encodeURIComponent(r.id);new QRCode($('qrbox'),{text:currentQrData,width:210,height:210,correctLevel:QRCode.CorrectLevel.M});$('qrUrl').textContent=currentQrData}
+$('downloadQr').onclick=()=>{let img=$('qrbox').querySelector('img');let canvas=$('qrbox').querySelector('canvas');let url=img?.src||(canvas?canvas.toDataURL('image/png'):null);if(!url)return;let a=document.createElement('a');a.href=url;a.download='MED-SAFE-'+Date.now()+'.png';a.click()};
+function details(r){let s=status(r);let cls=s.key;let dayText=s.days===null?'':` • ${s.days} ${t('days')}`;let pairs=[[t('generic'),r.generic],[t('brand'),r.brand],[t('manufacturer'),r.manufacturer],[t('batch'),r.batch],[t('mfg'),r.mfg],[t('expiry'),r.expiry],[t('mrp'),r.mrp?('₹'+r.mrp):''],[t('pack'),r.pack],[t('strength'),r.strength],[t('dosage'),r.dosage],[t('storage'),r.storage],[t('notes'),r.notes]];return `<div class="alert ${cls}">${esc(s.msg)}${dayText}</div><div class="medicine-details">${pairs.filter(p=>p[1]).map(p=>`<div class="detail"><small>${esc(p[0])}</small><b>${esc(p[1])}</b></div>`).join('')}</div><p class="muted">MED-SAFE provides date-based information only; it does not verify authenticity, quality or suitability.</p>`}
+function viewRecord(id){let r=records.find(x=>x.id===id);if(!r)return;document.querySelector('[data-tab="scan"]').click();$('scanResult').innerHTML=`<h3>${esc(r.name)}</h3>${details(r)}`}
+function deleteRecord(id){if(!confirm(t('confirm')))return;records=records.filter(r=>r.id!==id);save();render()}
+function lookup(raw){let id=raw.trim();try{if(id.includes('#medicine='))id=decodeURIComponent(id.split('#medicine=')[1].split('&')[0]);else if(id.includes('medicine='))id=decodeURIComponent(id.split('medicine=')[1].split('&')[0])}catch(e){}let r=records.find(x=>x.id===id||x.batch.toLowerCase()===id.toLowerCase());if(!r){$('scanResult').innerHTML=`<div class="alert unknown">${t('noRecord')}</div>`;return} $('scanResult').innerHTML=`<h3>${esc(r.name)}</h3>${details(r)}`}
+$('openManual').onclick=()=>lookup($('manualId').value);
+let scanner=null;
+$('startScan').onclick=async()=>{if(!window.Html5Qrcode){alert('Scanner library could not load. Check internet connection.');return}try{scanner=new Html5Qrcode('reader');await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:230,height:230}},txt=>{lookup(txt);scanner.stop().catch(()=>{})},()=>{});}catch(e){alert('Camera could not start. Allow camera permission and use HTTPS.')}};
+$('stopScan').onclick=()=>{if(scanner)scanner.stop().catch(()=>{});};
+window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#medicine=')){document.querySelector('[data-tab="scan"]').click();lookup(location.href)}});
+if(location.hash.startsWith('#medicine=')){document.querySelector('[data-tab="scan"]').click();lookup(location.href)}
+// Add the supplied PCM example once as clearly labelled demo data.
+if(!records.length){records.push({id:'DEMO-PCM2489B',name:'PCM (DEMO DATA)',generic:'Paracetamol (demo entry)',brand:'',manufacturer:'',batch:'PCM2489B',mfg:'2025-01',expiry:'12/2026',mrp:'15.00',pack:'15 tablets',strength:'',dosage:'Tablet',storage:'Follow pack instructions',notes:'Demonstration record only',createdAt:new Date().toISOString()});save()}
+render();setLang('en');
+</script>
+</body></html>
